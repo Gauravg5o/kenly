@@ -1,0 +1,24 @@
+import mongoose from 'mongoose';
+import { MONGO_PING_COMMAND } from './constants.js';
+import { logger } from './logger.js';
+
+export async function connectDatabase(mongoUri: string): Promise<void> {
+  await mongoose.connect(mongoUri);
+  logger.info({ dbName: mongoose.connection.name }, 'Connected to MongoDB');
+}
+
+export async function disconnectDatabase(): Promise<void> {
+  if (mongoose.connection.readyState === 0) {
+    return;
+  }
+  await mongoose.disconnect();
+  logger.info('Disconnected from MongoDB');
+}
+
+export async function isDatabaseHealthy(): Promise<boolean> {
+  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+    return false;
+  }
+  await mongoose.connection.db.admin().command(MONGO_PING_COMMAND);
+  return true;
+}
