@@ -1,0 +1,19 @@
+export const CSRF_COOKIE_NAME = 'kenly_csrf_token';
+export const CSRF_HEADER_NAME = 'X-CSRF-Token';
+
+export const AUTH_ROUTES = {
+  LOGIN: '/login',
+  SIGNUP: '/signup',
+  DASHBOARD: '/dashboard',
+} as const;
+
+export const API_ENDPOINTS = {
+  CSRF: '/auth/csrf',
+  SIGNUP: '/auth/signup',
+  LOGIN: '/auth/login',
+  REFRESH: '/auth/refresh',
+  LOGOUT: '/auth/logout',
+  ME: '/auth/me',
+} as const;
+
+export const HTTP_STATUS_UNAUTHORIZED = 401;
