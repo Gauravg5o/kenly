@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+.open-next
+.wrangler
+coverage
+package-lock.json
+ENGINEERING_RULES.md
+frontend/next-env.d.ts
