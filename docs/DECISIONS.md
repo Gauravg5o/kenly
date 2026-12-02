@@ -36,3 +36,21 @@ Route all browser API traffic through a same-origin catch-all Next.js App Router
 - **Extra network hop**: Every API call hops Browser -> Cloudflare Worker -> Render instead of Browser -> Render directly, adding minor edge-to-origin latency.
 - **Request/response handling**: Large file uploads and SSE streams pass through the Worker; uploads must stay within Worker body/memory limits (enforced via backend upload size validation in Phase 2).
 - **Origin header dependency**: Mutations forwarded through the proxy preserve the browser `Origin` header, so backend `FRONTEND_ORIGIN` must match the public frontend URL exactly.
+
+## 2. Real Client IP Forwarding and Express `trust proxy`
+
+### Context
+
+Because API calls pass through `Browser -> Cloudflare Worker -> Render Edge Proxy -> Express`, a naive `X-Forwarded-For` forward or `trust proxy = 1` causes Express `req.ip` (and `express-rate-limit`) to resolve to the Cloudflare Worker's egress IP instead of the end user's IP. That would cause one user hitting rate limits to lock out unrelated users sharing the same edge proxy.
+
+### Decision
+
+1. **Proxy IP extraction (`frontend/src/lib/apiProxy.ts`)**: `buildUpstreamHeaders` resolves the client IP in priority order: Cloudflare's authoritative `cf-connecting-ip`, then `x-real-ip`, then the leftmost entry of `x-forwarded-for`. When `cf-connecting-ip` is present, any client-supplied `x-forwarded-for` is overwritten so clients cannot spoof their IP before reaching Express.
+2. **Express `trust proxy = 2` (`TRUST_PROXY_HOPS = 2` in `backend/src/config/constants.ts`)**:
+   - Hop 1 is Render's edge reverse proxy (which appends the Cloudflare Worker egress IP to `X-Forwarded-For`).
+   - Hop 2 is our Cloudflare same-origin API proxy (which sets `X-Forwarded-For: <clientIp>`).
+   - With `trust proxy = 2`, Express strips both trusted hops from the right and resolves `req.ip` to `<clientIp>` in production (`203.0.113.10, 172.64.0.1` -> `203.0.113.10`) and locally when only 1 hop is present (`203.0.113.10` -> `203.0.113.10`).
+
+### Trade-offs
+
+- **Numeric hop count vs IP CIDR allow-list**: Using `TRUST_PROXY_HOPS = 2` avoids maintaining dynamic Cloudflare/Render IP lists in application config, at the cost of assuming direct Render URL access is restricted or authenticated (if an attacker bypasses Cloudflare and sends requests directly to Render with a forged `X-Forwarded-For`, Render adds 1 hop and `trust proxy = 2` would trust the forged value). Adding an origin verification header or IP allow-list in Render/Cloudflare closes that bypass in deployment hardening.
