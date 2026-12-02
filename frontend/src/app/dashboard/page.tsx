@@ -7,6 +7,10 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 export default function DashboardPage(): ReactElement {
   const { session, isLoading, errorMessage, logout } = useAuthSession();
 
+  function handleLogoutClick(): void {
+    void logout();
+  }
+
   if (isLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-canvas px-page">
@@ -27,9 +31,7 @@ export default function DashboardPage(): ReactElement {
           </div>
           <button
             type="button"
-            onClick={() => {
-              void logout();
-            }}
+            onClick={handleLogoutClick}
             className="rounded-input border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-brand/20"
           >
             Sign out

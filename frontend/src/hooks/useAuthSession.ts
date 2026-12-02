@@ -6,7 +6,7 @@ import { apiRequest, ApiRequestError } from '@/lib/apiClient';
 import { API_ENDPOINTS, AUTH_ROUTES, HTTP_STATUS_UNAUTHORIZED } from '@/lib/constants';
 import type { AuthSessionData } from '@/types/api';
 
-export interface UseAuthSessionResult {
+interface UseAuthSessionResult {
   session: AuthSessionData | null;
   isLoading: boolean;
   errorMessage: string | null;
@@ -24,9 +24,9 @@ export function useAuthSession(): UseAuthSessionResult {
 
     async function loadSession(): Promise<void> {
       try {
-        const data = await apiRequest<AuthSessionData>(API_ENDPOINTS.ME);
+        const sessionData = await apiRequest<AuthSessionData>(API_ENDPOINTS.ME);
         if (active) {
-          setSession(data);
+          setSession(sessionData);
         }
       } catch (err) {
         if (!active) {

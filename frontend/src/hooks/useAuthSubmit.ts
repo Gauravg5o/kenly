@@ -6,7 +6,7 @@ import { apiRequest } from '@/lib/apiClient';
 import { AUTH_ROUTES } from '@/lib/constants';
 import type { AuthSessionData } from '@/types/api';
 
-export interface UseAuthSubmitResult<TPayload> {
+interface UseAuthSubmitResult<TPayload> {
   isSubmitting: boolean;
   errorMessage: string | null;
   submit: (payload: TPayload) => Promise<void>;

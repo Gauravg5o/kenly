@@ -18,7 +18,7 @@ const STRIPPED_RESPONSE_HEADERS = new Set([
   'transfer-encoding',
 ]);
 
-export function resolveClientIpForForwarding(requestHeaders: Headers): string | null {
+function resolveClientIpForForwarding(requestHeaders: Headers): string | null {
   const cfConnectingIp = requestHeaders.get('cf-connecting-ip')?.trim();
   if (cfConnectingIp) {
     return cfConnectingIp;

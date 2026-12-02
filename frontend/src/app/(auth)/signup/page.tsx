@@ -5,7 +5,7 @@ import { AuthCard } from '@/components/auth/AuthCard';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { FormField } from '@/components/auth/FormField';
 import { useAuthSubmit } from '@/hooks/useAuthSubmit';
-import { API_ENDPOINTS, AUTH_ROUTES } from '@/lib/constants';
+import { API_ENDPOINTS, AUTH_ROUTES, PASSWORD_MIN_LENGTH } from '@/lib/constants';
 
 interface SignupPayload {
   name: string;
@@ -13,8 +13,6 @@ interface SignupPayload {
   password: string;
   workspaceName: string;
 }
-
-const PASSWORD_MIN_LENGTH = 8;
 
 export default function SignupPage(): ReactElement {
   const [name, setName] = useState<string>('');

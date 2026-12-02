@@ -18,3 +18,4 @@ export const API_ENDPOINTS = {
 } as const;
 
 export const HTTP_STATUS_UNAUTHORIZED = 401;
+export const PASSWORD_MIN_LENGTH = 8;

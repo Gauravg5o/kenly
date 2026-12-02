@@ -6,7 +6,7 @@ const serverEnvSchema = z.object({
   BACKEND_ORIGIN: z.string().url().default(DEFAULT_BACKEND_ORIGIN),
 });
 
-export type ServerEnv = z.infer<typeof serverEnvSchema>;
+type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 // Read at request time so Cloudflare Workers runtime env vars are never frozen at build time.
 export function getServerEnv(): ServerEnv {
