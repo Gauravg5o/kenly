@@ -53,4 +53,26 @@ Because API calls pass through `Browser -> Cloudflare Worker -> Render Edge Prox
 
 ### Trade-offs
 
-- **Numeric hop count vs IP CIDR allow-list**: Using `TRUST_PROXY_HOPS = 2` avoids maintaining dynamic Cloudflare/Render IP lists in application config, at the cost of assuming direct Render URL access is restricted or authenticated (if an attacker bypasses Cloudflare and sends requests directly to Render with a forged `X-Forwarded-For`, Render adds 1 hop and `trust proxy = 2` would trust the forged value). Adding an origin verification header or IP allow-list in Render/Cloudflare closes that bypass in deployment hardening.
+- **Numeric hop count vs IP CIDR allow-list**: Using `TRUST_PROXY_HOPS = 2` avoids maintaining dynamic Cloudflare/Render IP lists in application config, at the cost of assuming direct Render URL access is blocked from unauthenticated callers (closed by the `X-Proxy-Secret` check below).
+
+## 3. Shared Proxy Secret (`X-Proxy-Secret`) Between Cloudflare Proxy and Render
+
+### Context (Render Direct-Access Threat)
+
+Render assigns every backend service a public `*.onrender.com` URL. Even though browser traffic routes through the Cloudflare same-origin proxy, an attacker who discovers the Render URL can send requests directly to Render, bypassing Cloudflare entirely:
+
+- **Client IP & rate-limit spoofing**: With `TRUST_PROXY_HOPS = 2`, Render adds only 1 hop for a direct caller, so a forged `X-Forwarded-For` header from an attacker hitting Render directly would be trusted by Express `req.ip` and bypass per-IP rate limiting.
+- **Edge protection bypass**: Attackers could hit `/api/v1/*` directly without passing through Cloudflare's WAF, DDoS filtering, or `cf-connecting-ip` normalization.
+
+### Decision
+
+Require a server-only shared secret (`PROXY_SHARED_SECRET`, minimum 32 characters, validated by Zod in both `frontend/src/lib/env.ts` and `backend/src/config/env.ts`) on all proxied backend traffic:
+
+1. **Frontend proxy (`frontend/src/lib/apiProxy.ts`)**: `buildUpstreamHeaders` sets `x-proxy-secret` to `PROXY_SHARED_SECRET` on every forwarded request, overwriting any client-supplied `x-proxy-secret` header.
+2. **Backend middleware (`backend/src/middleware/proxySecret.middleware.ts`)**: Mounted at `/api/v1` before JSON body parsing, CSRF checks, and route handlers. It verifies `x-proxy-secret` using constant-time `timingSafeTokenMatch` (`crypto.timingSafeEqual`) and rejects missing or mismatched requests with `403 PROXY_SECRET_INVALID`.
+3. **Health check exemption**: `/api/v1/health` is explicitly exempt so Render's platform health probes succeed without carrying the secret.
+
+### Trade-offs
+
+- **Shared secret rotation**: Both Cloudflare Workers secrets and Render environment variables must be updated together when rotating `PROXY_SHARED_SECRET`.
+- **Application-layer vs network-layer enforcement**: The Express process still receives direct TCP connections to Render and drops unauthorized ones at middleware; adding Render private networking or Cloudflare mTLS in front of Render remains an optional infrastructure upgrade later.
