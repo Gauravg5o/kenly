@@ -84,6 +84,21 @@ describe('Auth routes', () => {
     expect(refreshCookie).not.toBeNull();
     expect(nextCsrf).not.toBeNull();
 
+    const rawSetCookies = Array.isArray(signupResponse.headers['set-cookie'])
+      ? signupResponse.headers['set-cookie']
+      : [];
+    const accessHeader = rawSetCookies.find((cookie) =>
+      cookie.startsWith(`${COOKIE_NAMES.ACCESS_TOKEN}=`),
+    );
+    const csrfHeader = rawSetCookies.find((cookie) =>
+      cookie.startsWith(`${COOKIE_NAMES.CSRF_TOKEN}=`),
+    );
+    expect(accessHeader).toContain('HttpOnly');
+    expect(accessHeader).toContain('SameSite=Lax');
+    expect(accessHeader).not.toContain('Domain=');
+    expect(csrfHeader).toContain('SameSite=Lax');
+    expect(csrfHeader).not.toContain('HttpOnly');
+
     const unauthMe = await request(app).get('/api/v1/auth/me');
     expect(unauthMe.status).toBe(401);
 

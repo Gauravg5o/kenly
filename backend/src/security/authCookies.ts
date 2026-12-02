@@ -12,7 +12,8 @@ const AUTH_REFRESH_COOKIE_PATH = `${API_V1_PREFIX}/auth`;
 
 function buildBaseCookieOptions(): CookieOptions {
   return {
-    secure: env.NODE_ENV === 'production',
+    // Only mark Secure when the public frontend origin uses HTTPS so local HTTP production builds still accept cookies.
+    secure: env.NODE_ENV === 'production' && env.FRONTEND_ORIGIN.startsWith('https://'),
     sameSite: 'lax',
   };
 }
