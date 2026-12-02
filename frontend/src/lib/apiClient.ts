@@ -1,10 +1,10 @@
 import {
+  API_BASE_PATH,
   API_ENDPOINTS,
   CSRF_COOKIE_NAME,
   CSRF_HEADER_NAME,
   HTTP_STATUS_UNAUTHORIZED,
 } from './constants';
-import { clientEnv } from './env';
 import type { ApiErrorEnvelope, ApiSuccessEnvelope } from '@/types/api';
 
 export class ApiRequestError extends Error {
@@ -41,9 +41,9 @@ async function ensureCsrfToken(): Promise<string | null> {
   if (existing) {
     return existing;
   }
-  const response = await fetch(`${clientEnv.NEXT_PUBLIC_API_URL}${API_ENDPOINTS.CSRF}`, {
+  const response = await fetch(`${API_BASE_PATH}${API_ENDPOINTS.CSRF}`, {
     method: 'GET',
-    credentials: 'include',
+    credentials: 'same-origin',
   });
   if (!response.ok) {
     return null;
@@ -67,11 +67,11 @@ async function executeFetch(path: string, init: RequestInit): Promise<Response> 
     }
   }
 
-  return fetch(`${clientEnv.NEXT_PUBLIC_API_URL}${path}`, {
+  return fetch(`${API_BASE_PATH}${path}`, {
     ...init,
     method,
     headers,
-    credentials: 'include',
+    credentials: 'same-origin',
   });
 }
 

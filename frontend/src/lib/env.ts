@@ -1,21 +1,20 @@
 import { z } from 'zod';
 
-const DEFAULT_API_URL = 'http://localhost:4000/api/v1';
+const DEFAULT_BACKEND_ORIGIN = 'http://localhost:4000';
 
-const clientEnvSchema = z.object({
-  NEXT_PUBLIC_API_URL: z.string().url().default(DEFAULT_API_URL),
+const serverEnvSchema = z.object({
+  BACKEND_ORIGIN: z.string().url().default(DEFAULT_BACKEND_ORIGIN),
 });
 
-export type ClientEnv = z.infer<typeof clientEnvSchema>;
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
-function loadClientEnv(): ClientEnv {
-  const parsed = clientEnvSchema.safeParse({
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+// Read at request time so Cloudflare Workers runtime env vars are never frozen at build time.
+export function getServerEnv(): ServerEnv {
+  const parsed = serverEnvSchema.safeParse({
+    BACKEND_ORIGIN: process.env.BACKEND_ORIGIN,
   });
   if (!parsed.success) {
-    throw new Error('Invalid NEXT_PUBLIC_API_URL configuration');
+    throw new Error('Invalid BACKEND_ORIGIN configuration');
   }
   return parsed.data;
 }
-
-export const clientEnv: ClientEnv = loadClientEnv();

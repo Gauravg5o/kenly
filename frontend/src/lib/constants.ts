@@ -1,3 +1,4 @@
+export const API_BASE_PATH = '/api/v1';
 export const CSRF_COOKIE_NAME = 'kenly_csrf_token';
 export const CSRF_HEADER_NAME = 'X-CSRF-Token';
 
