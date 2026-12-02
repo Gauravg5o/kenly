@@ -1,28 +1,8 @@
+import { buildDownstreamHeaders, buildUpstreamHeaders } from '@/lib/apiProxy';
 import { API_BASE_PATH } from '@/lib/constants';
 import { getServerEnv } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
-
-const FORWARDED_REQUEST_HEADERS = [
-  'accept',
-  'content-type',
-  'cookie',
-  'origin',
-  'user-agent',
-  'x-csrf-token',
-  'x-forwarded-for',
-  'x-forwarded-host',
-  'x-forwarded-proto',
-] as const;
-
-const STRIPPED_RESPONSE_HEADERS = new Set([
-  'connection',
-  'content-encoding',
-  'content-length',
-  'keep-alive',
-  'set-cookie',
-  'transfer-encoding',
-]);
 
 const METHODS_WITHOUT_BODY = new Set(['GET', 'HEAD', 'OPTIONS']);
 const HTTP_BAD_REQUEST = 400;
@@ -34,32 +14,6 @@ interface RouteContext {
 
 function hasUnsafePathSegment(segments: readonly string[]): boolean {
   return segments.some((segment) => segment === '.' || segment === '..' || segment.includes('\\'));
-}
-
-function buildUpstreamHeaders(request: Request): Headers {
-  const headers = new Headers();
-  for (const name of FORWARDED_REQUEST_HEADERS) {
-    const value = request.headers.get(name);
-    if (value !== null) {
-      headers.set(name, value);
-    }
-  }
-  return headers;
-}
-
-function buildDownstreamHeaders(upstreamHeaders: Headers): Headers {
-  const headers = new Headers();
-  upstreamHeaders.forEach((value, key) => {
-    if (!STRIPPED_RESPONSE_HEADERS.has(key.toLowerCase())) {
-      headers.append(key, value);
-    }
-  });
-
-  // Preserve each Set-Cookie individually so multiple session cookies are never collapsed into one header.
-  for (const cookie of upstreamHeaders.getSetCookie()) {
-    headers.append('set-cookie', cookie);
-  }
-  return headers;
 }
 
 function buildJsonErrorResponse(status: number, code: string, message: string): Response {
@@ -90,7 +44,7 @@ async function proxyApiRequest(request: Request, context: RouteContext): Promise
 
   const init: RequestInit = {
     method: request.method,
-    headers: buildUpstreamHeaders(request),
+    headers: buildUpstreamHeaders(request.headers),
     redirect: 'manual',
   };
   if (!METHODS_WITHOUT_BODY.has(request.method) && request.body !== null) {
