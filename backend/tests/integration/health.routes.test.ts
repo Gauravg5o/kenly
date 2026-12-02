@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
+import { PROXY_SECRET_HEADER_NAME } from '../../src/config/constants.js';
+import { env } from '../../src/config/env.js';
 import { clearMemoryMongo, startMemoryMongo, stopMemoryMongo } from '../setup/memoryMongo.js';
 
 describe('Health and error envelope routes', () => {
@@ -29,7 +31,9 @@ describe('Health and error envelope routes', () => {
   });
 
   it('returns standardized 404 error envelope for unknown routes', async () => {
-    const response = await request(app).get('/api/v1/does-not-exist');
+    const response = await request(app)
+      .get('/api/v1/does-not-exist')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET);
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({
