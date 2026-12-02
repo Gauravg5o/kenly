@@ -5,6 +5,7 @@ import { API_V1_PREFIX, JSON_BODY_LIMIT, TRUST_PROXY_HOPS } from './config/const
 import { logger } from './config/logger.js';
 import { csrfProtectionMiddleware } from './middleware/csrf.middleware.js';
 import { errorMiddleware, notFoundMiddleware } from './middleware/error.middleware.js';
+import { proxySecretMiddleware } from './middleware/proxySecret.middleware.js';
 import {
   createCorsMiddleware,
   createGlobalRateLimiter,
@@ -22,6 +23,7 @@ export function createApp(): Express {
   app.use(createCorsMiddleware());
   app.use(createGlobalRateLimiter());
   app.use(pinoHttp({ logger }));
+  app.use(API_V1_PREFIX, proxySecretMiddleware);
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.use(cookieParser());
   app.use(sanitizeRequestMiddleware);

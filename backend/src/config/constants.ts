@@ -1,4 +1,5 @@
 export const API_V1_PREFIX = '/api/v1';
+export const HEALTH_ROUTE_PATH = '/health';
 
 export const HTTP_STATUS = {
   OK: 200,
@@ -25,6 +26,7 @@ export const ERROR_CODES = {
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   CSRF_INVALID: 'CSRF_INVALID',
+  PROXY_SECRET_INVALID: 'PROXY_SECRET_INVALID',
   TOKEN_REUSE_DETECTED: 'TOKEN_REUSE_DETECTED',
 } as const;
 
@@ -36,6 +38,8 @@ export const COOKIE_NAMES = {
 
 export const CSRF_HEADER_NAME = 'x-csrf-token';
 export const CSRF_TOKEN_BYTE_LENGTH = 32;
+export const PROXY_SECRET_HEADER_NAME = 'x-proxy-secret';
+export const PROXY_SECRET_MIN_LENGTH = 32;
 
 export const TOKEN_TTL = {
   ACCESS_MINUTES: 15,

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { JWT_SECRET_MIN_LENGTH } from './constants.js';
+import { JWT_SECRET_MIN_LENGTH, PROXY_SECRET_MIN_LENGTH } from './constants.js';
 
 const DEFAULT_PORT = 4000;
 
@@ -20,6 +20,12 @@ const envSchema = z.object({
       `JWT_REFRESH_SECRET must be at least ${JWT_SECRET_MIN_LENGTH} chars`,
     ),
   FRONTEND_ORIGIN: z.string().url('FRONTEND_ORIGIN must be a valid URL'),
+  PROXY_SHARED_SECRET: z
+    .string()
+    .min(
+      PROXY_SECRET_MIN_LENGTH,
+      `PROXY_SHARED_SECRET must be at least ${PROXY_SECRET_MIN_LENGTH} chars`,
+    ),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
