@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { WorkspaceModel, type WorkspaceDocument } from '../models/workspace.model.js';
 
-export interface CreateWorkspaceInput {
+interface CreateWorkspaceInput {
   id: Types.ObjectId;
   name: string;
   slug: string;

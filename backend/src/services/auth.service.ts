@@ -21,58 +21,21 @@ import {
   createWorkspace,
   deleteWorkspaceById,
   findWorkspaceById,
-  findWorkspaceBySlug,
 } from '../repositories/workspace.repository.js';
 import type { LoginInput, SignupInput } from '../schemas/auth.schema.js';
-import { generateOpaqueToken, hashToken } from '../security/tokenCrypto.js';
+import { hashToken } from '../security/tokenCrypto.js';
 import type {
   AuthContext,
   AuthSessionResult,
   PublicUserDto,
   PublicWorkspaceDto,
 } from '../types/auth.types.js';
+import {
+  generateUniqueWorkspaceSlug,
+  toPublicUserDto,
+  toPublicWorkspaceDto,
+} from './authMapper.js';
 import { issueAccessToken, issueRefreshToken, verifyRefreshToken } from './token.service.js';
-
-const SLUG_SUFFIX_BYTES = 3;
-
-function toPublicUserDto(user: UserDocument): PublicUserDto {
-  return {
-    id: user._id.toString(),
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    emailVerified: user.emailVerified,
-    workspaceId: user.workspaceId.toString(),
-    createdAt: user.createdAt.toISOString(),
-  };
-}
-
-function toPublicWorkspaceDto(workspace: WorkspaceDocument): PublicWorkspaceDto {
-  return {
-    id: workspace._id.toString(),
-    name: workspace.name,
-    slug: workspace.slug,
-    plan: workspace.plan,
-    createdAt: workspace.createdAt.toISOString(),
-  };
-}
-
-function slugifyWorkspaceName(name: string): string {
-  const normalized = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return normalized.length > 0 ? normalized : 'workspace';
-}
-
-async function generateUniqueSlug(workspaceName: string): Promise<string> {
-  const baseSlug = slugifyWorkspaceName(workspaceName);
-  const existing = await findWorkspaceBySlug(baseSlug);
-  if (!existing) {
-    return baseSlug;
-  }
-  return `${baseSlug}-${generateOpaqueToken(SLUG_SUFFIX_BYTES)}`;
-}
 
 async function createPersistedAuthSession(
   user: UserDocument,
@@ -113,7 +76,7 @@ export async function signupWorkspaceOwner(input: SignupInput): Promise<AuthSess
 
   const workspaceId = new Types.ObjectId();
   const userId = new Types.ObjectId();
-  const slug = await generateUniqueSlug(input.workspaceName);
+  const slug = await generateUniqueWorkspaceSlug(input.workspaceName);
 
   const workspace = await createWorkspace({
     id: workspaceId,

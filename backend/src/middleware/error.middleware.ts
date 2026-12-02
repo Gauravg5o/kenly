@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { ERROR_CODES, HTTP_STATUS, MONGO_DUPLICATE_KEY_CODE } from '../config/constants.js';
 import { logger } from '../config/logger.js';
-import { AppError } from '../errors/AppError.js';
+import { AppError, NotFoundError } from '../errors/AppError.js';
 import { sendError } from '../http/apiResponse.js';
 
 interface MongoServerErrorShape {
@@ -21,17 +21,14 @@ function isDuplicateKeyError(err: unknown): err is MongoServerErrorShape {
 
 function isMalformedJsonError(err: unknown): boolean {
   return (
-    err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400
+    err instanceof SyntaxError &&
+    'status' in err &&
+    (err as { status?: number }).status === HTTP_STATUS.BAD_REQUEST
   );
 }
 
-export function notFoundMiddleware(req: Request, res: Response): void {
-  sendError(
-    res,
-    HTTP_STATUS.NOT_FOUND,
-    ERROR_CODES.NOT_FOUND,
-    `Route ${req.method} ${req.originalUrl} not found`,
-  );
+export function notFoundMiddleware(req: Request, _res: Response, next: NextFunction): void {
+  next(new NotFoundError(`Route ${req.method} ${req.originalUrl} not found`));
 }
 
 export function errorMiddleware(

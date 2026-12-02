@@ -6,7 +6,7 @@ import {
   type WorkspacePlan,
 } from '../config/constants.js';
 
-export interface WorkspaceAttributes {
+interface WorkspaceAttributes {
   name: string;
   slug: string;
   ownerId: Types.ObjectId;

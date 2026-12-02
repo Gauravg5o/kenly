@@ -6,7 +6,7 @@ function isUnsafeMongoKey(key: string): boolean {
   return key.startsWith('$') || key.includes('.');
 }
 
-// Strips MongoDB operator keys recursively so untrusted query/body objects cannot inject operators.
+// Prevents NoSQL operator injection via $ operators or dotted paths in untrusted payloads.
 export function sanitizeInputValue(input: unknown): unknown {
   if (Array.isArray(input)) {
     return input.map((item) => sanitizeInputValue(item));

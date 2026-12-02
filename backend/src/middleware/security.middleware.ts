@@ -20,7 +20,7 @@ export function createCorsMiddleware(): RequestHandler {
   });
 }
 
-export interface RateLimiterOptions {
+interface RateLimiterOptions {
   maxRequests?: number;
   enforceInTest?: boolean;
 }

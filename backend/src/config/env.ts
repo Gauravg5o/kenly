@@ -23,7 +23,7 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
-export type EnvConfig = z.infer<typeof envSchema>;
+type EnvConfig = z.infer<typeof envSchema>;
 
 export function parseEnv(rawEnv: NodeJS.ProcessEnv): EnvConfig {
   const parsed = envSchema.safeParse(rawEnv);

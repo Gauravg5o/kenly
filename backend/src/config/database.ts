@@ -8,7 +8,7 @@ export async function connectDatabase(mongoUri: string): Promise<void> {
 }
 
 export async function disconnectDatabase(): Promise<void> {
-  if (mongoose.connection.readyState === 0) {
+  if (mongoose.connection.readyState === mongoose.ConnectionStates.disconnected) {
     return;
   }
   await mongoose.disconnect();
@@ -16,7 +16,10 @@ export async function disconnectDatabase(): Promise<void> {
 }
 
 export async function isDatabaseHealthy(): Promise<boolean> {
-  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+  if (
+    mongoose.connection.readyState !== mongoose.ConnectionStates.connected ||
+    !mongoose.connection.db
+  ) {
     return false;
   }
   await mongoose.connection.db.admin().command(MONGO_PING_COMMAND);

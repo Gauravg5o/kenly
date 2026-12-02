@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { RefreshTokenModel, type RefreshTokenDocument } from '../models/refreshToken.model.js';
 
-export interface CreateRefreshTokenInput {
+interface CreateRefreshTokenInput {
   userId: Types.ObjectId;
   workspaceId: Types.ObjectId;
   tokenHash: string;

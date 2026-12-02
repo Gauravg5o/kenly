@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import type { UserRole } from '../config/constants.js';
 import { UserModel, type UserDocument } from '../models/user.model.js';
 
-export interface CreateUserInput {
+interface CreateUserInput {
   id: Types.ObjectId;
   email: string;
   passwordHash: string;

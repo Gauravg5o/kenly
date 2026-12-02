@@ -6,7 +6,7 @@ import {
   type UserRole,
 } from '../config/constants.js';
 
-export interface UserAttributes {
+interface UserAttributes {
   email: string;
   passwordHash: string;
   name: string;

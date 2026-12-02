@@ -1,6 +1,6 @@
 import mongoose, { type HydratedDocument, Schema, type Types } from 'mongoose';
 
-export interface RefreshTokenAttributes {
+interface RefreshTokenAttributes {
   userId: Types.ObjectId;
   workspaceId: Types.ObjectId;
   tokenHash: string;
