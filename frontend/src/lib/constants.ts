@@ -1,6 +1,8 @@
 export const API_BASE_PATH = '/api/v1';
 export const CSRF_COOKIE_NAME = 'kenly_csrf_token';
 export const CSRF_HEADER_NAME = 'X-CSRF-Token';
+export const PROXY_SECRET_HEADER_NAME = 'x-proxy-secret';
+export const PROXY_SECRET_MIN_LENGTH = 32;
 
 export const AUTH_ROUTES = {
   LOGIN: '/login',

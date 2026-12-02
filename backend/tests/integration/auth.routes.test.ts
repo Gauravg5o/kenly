@@ -1,7 +1,12 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
-import { COOKIE_NAMES, CSRF_HEADER_NAME } from '../../src/config/constants.js';
+import {
+  COOKIE_NAMES,
+  CSRF_HEADER_NAME,
+  PROXY_SECRET_HEADER_NAME,
+} from '../../src/config/constants.js';
+import { env } from '../../src/config/env.js';
 import { buildCookieHeader, extractCookieValue } from '../setup/cookieJar.js';
 import { clearMemoryMongo, startMemoryMongo, stopMemoryMongo } from '../setup/memoryMongo.js';
 
@@ -11,7 +16,9 @@ interface CsrfSession {
 }
 
 async function fetchCsrfSession(app: ReturnType<typeof createApp>): Promise<CsrfSession> {
-  const response = await request(app).get('/api/v1/auth/csrf');
+  const response = await request(app)
+    .get('/api/v1/auth/csrf')
+    .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET);
   const csrfToken = extractCookieValue(response.headers['set-cookie'], COOKIE_NAMES.CSRF_TOKEN);
   if (!csrfToken) {
     throw new Error('Expected CSRF cookie to be set');
@@ -38,12 +45,15 @@ describe('Auth routes', () => {
   });
 
   it('rejects state-changing requests without a valid CSRF token', async () => {
-    const response = await request(app).post('/api/v1/auth/signup').send({
-      name: 'Riya Sharma',
-      email: 'riya@acme.test',
-      password: 'strong-password-123',
-      workspaceName: 'Acme Docs',
-    });
+    const response = await request(app)
+      .post('/api/v1/auth/signup')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET)
+      .send({
+        name: 'Riya Sharma',
+        email: 'riya@acme.test',
+        password: 'strong-password-123',
+        workspaceName: 'Acme Docs',
+      });
 
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe('CSRF_INVALID');
@@ -54,6 +64,7 @@ describe('Auth routes', () => {
 
     const signupResponse = await request(app)
       .post('/api/v1/auth/signup')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET)
       .set('Cookie', csrf.cookieHeader)
       .set(CSRF_HEADER_NAME, csrf.csrfToken)
       .send({
@@ -99,17 +110,21 @@ describe('Auth routes', () => {
     expect(csrfHeader).toContain('SameSite=Lax');
     expect(csrfHeader).not.toContain('HttpOnly');
 
-    const unauthMe = await request(app).get('/api/v1/auth/me');
+    const unauthMe = await request(app)
+      .get('/api/v1/auth/me')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET);
     expect(unauthMe.status).toBe(401);
 
     const authMe = await request(app)
       .get('/api/v1/auth/me')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET)
       .set('Cookie', buildCookieHeader({ [COOKIE_NAMES.ACCESS_TOKEN]: accessCookie }));
     expect(authMe.status).toBe(200);
     expect(authMe.body.data.workspace.slug).toBe('acme-docs');
 
     const refreshResponse = await request(app)
       .post('/api/v1/auth/refresh')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET)
       .set(
         'Cookie',
         buildCookieHeader({
@@ -132,6 +147,7 @@ describe('Auth routes', () => {
 
     const logoutResponse = await request(app)
       .post('/api/v1/auth/logout')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET)
       .set(
         'Cookie',
         buildCookieHeader({
@@ -146,6 +162,7 @@ describe('Auth routes', () => {
 
     const reuseAfterLogout = await request(app)
       .post('/api/v1/auth/refresh')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET)
       .set(
         'Cookie',
         buildCookieHeader({
@@ -163,6 +180,7 @@ describe('Auth routes', () => {
 
     await request(app)
       .post('/api/v1/auth/signup')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET)
       .set('Cookie', csrf.cookieHeader)
       .set(CSRF_HEADER_NAME, csrf.csrfToken)
       .send({
@@ -175,6 +193,7 @@ describe('Auth routes', () => {
     const nextCsrf = await fetchCsrfSession(app);
     const badLogin = await request(app)
       .post('/api/v1/auth/login')
+      .set(PROXY_SECRET_HEADER_NAME, env.PROXY_SHARED_SECRET)
       .set('Cookie', nextCsrf.cookieHeader)
       .set(CSRF_HEADER_NAME, nextCsrf.csrfToken)
       .send({
