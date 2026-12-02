@@ -1,3 +1,5 @@
+import { PROXY_SECRET_HEADER_NAME } from './constants';
+
 const FORWARDED_REQUEST_HEADERS = [
   'accept',
   'content-type',
@@ -38,7 +40,7 @@ function resolveClientIpForForwarding(requestHeaders: Headers): string | null {
   return firstIp && firstIp.length > 0 ? firstIp : null;
 }
 
-export function buildUpstreamHeaders(requestHeaders: Headers): Headers {
+export function buildUpstreamHeaders(requestHeaders: Headers, proxySecret: string): Headers {
   const headers = new Headers();
   for (const name of FORWARDED_REQUEST_HEADERS) {
     const value = requestHeaders.get(name);
@@ -52,6 +54,8 @@ export function buildUpstreamHeaders(requestHeaders: Headers): Headers {
   if (clientIp !== null) {
     headers.set('x-forwarded-for', clientIp);
   }
+
+  headers.set(PROXY_SECRET_HEADER_NAME, proxySecret);
 
   return headers;
 }

@@ -35,7 +35,7 @@ async function proxyApiRequest(request: Request, context: RouteContext): Promise
     return buildJsonErrorResponse(HTTP_BAD_REQUEST, 'BAD_REQUEST', 'Invalid API proxy path');
   }
 
-  const { BACKEND_ORIGIN } = getServerEnv();
+  const { BACKEND_ORIGIN, PROXY_SHARED_SECRET } = getServerEnv();
   const incomingUrl = new URL(request.url);
   const targetUrl = new URL(
     `${API_BASE_PATH}/${path.join('/')}${incomingUrl.search}`,
@@ -44,7 +44,7 @@ async function proxyApiRequest(request: Request, context: RouteContext): Promise
 
   const init: RequestInit = {
     method: request.method,
-    headers: buildUpstreamHeaders(request.headers),
+    headers: buildUpstreamHeaders(request.headers, PROXY_SHARED_SECRET),
     redirect: 'manual',
   };
   if (!METHODS_WITHOUT_BODY.has(request.method) && request.body !== null) {
