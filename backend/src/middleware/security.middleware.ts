@@ -20,26 +20,31 @@ export function createCorsMiddleware(): RequestHandler {
   });
 }
 
-export function createGlobalRateLimiter(): RequestHandler {
+export interface RateLimiterOptions {
+  maxRequests?: number;
+  enforceInTest?: boolean;
+}
+
+export function createGlobalRateLimiter(options: RateLimiterOptions = {}): RequestHandler {
   return rateLimit({
     windowMs: RATE_LIMIT.GLOBAL_WINDOW_MS,
-    limit: RATE_LIMIT.GLOBAL_MAX_REQUESTS,
+    limit: options.maxRequests ?? RATE_LIMIT.GLOBAL_MAX_REQUESTS,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    skip: () => env.NODE_ENV === 'test',
+    skip: () => !options.enforceInTest && env.NODE_ENV === 'test',
     handler: (_req, _res, next) => {
       next(new TooManyRequestsError());
     },
   });
 }
 
-export function createAuthRateLimiter(): RequestHandler {
+export function createAuthRateLimiter(options: RateLimiterOptions = {}): RequestHandler {
   return rateLimit({
     windowMs: RATE_LIMIT.AUTH_WINDOW_MS,
-    limit: RATE_LIMIT.AUTH_MAX_REQUESTS,
+    limit: options.maxRequests ?? RATE_LIMIT.AUTH_MAX_REQUESTS,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    skip: () => env.NODE_ENV === 'test',
+    skip: () => !options.enforceInTest && env.NODE_ENV === 'test',
     handler: (_req, _res, next) => {
       next(new TooManyRequestsError('Too many authentication attempts, please try again later'));
     },

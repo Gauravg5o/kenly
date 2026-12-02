@@ -1,7 +1,7 @@
 import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import { pinoHttp } from 'pino-http';
-import { API_V1_PREFIX, JSON_BODY_LIMIT } from './config/constants.js';
+import { API_V1_PREFIX, JSON_BODY_LIMIT, TRUST_PROXY_HOPS } from './config/constants.js';
 import { logger } from './config/logger.js';
 import { csrfProtectionMiddleware } from './middleware/csrf.middleware.js';
 import { errorMiddleware, notFoundMiddleware } from './middleware/error.middleware.js';
@@ -16,7 +16,8 @@ import { createV1Router } from './routes/v1/index.js';
 export function createApp(): Express {
   const app = express();
 
-  app.set('trust proxy', 1);
+  // Two hops: Render edge proxy + Cloudflare same-origin API proxy.
+  app.set('trust proxy', TRUST_PROXY_HOPS);
   app.use(createHelmetMiddleware());
   app.use(createCorsMiddleware());
   app.use(createGlobalRateLimiter());

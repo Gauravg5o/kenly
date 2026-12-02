@@ -66,6 +66,7 @@ export const RATE_LIMIT = {
 } as const;
 
 export const JSON_BODY_LIMIT = '100kb';
+export const TRUST_PROXY_HOPS = 2;
 export const MONGO_DUPLICATE_KEY_CODE = 11000;
 export const MONGO_PING_COMMAND = { ping: 1 } as const;
 
