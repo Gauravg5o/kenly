@@ -69,6 +69,13 @@ npm run dev --workspace=frontend
 
 The frontend listens on `http://localhost:3000` and proxies `/api/v1/*` requests to the backend on `http://localhost:4000`.
 
+## Running Locally
+
+- Ensure MongoDB is reachable at `MONGODB_URI` in `backend/.env`, and that `backend/.env` and `frontend/.env.local` share the same `PROXY_SHARED_SECRET`.
+- In development, `npm run dev --workspace=backend` loads `backend/.env` automatically via `tsx watch --env-file=.env src/server.ts`, and `npm run dev --workspace=frontend` loads `frontend/.env.local`.
+- In production, `npm run start --workspace=backend` (`node dist/server.js`) reads environment variables directly from the host process without requiring a `.env` file.
+- Verify the API is up at `GET http://localhost:3000/api/v1/health` (proxied) or `GET http://localhost:4000/api/v1/health` (direct), then open `http://localhost:3000` in your browser.
+
 ## Running Tests and Checks
 
 ```bash
