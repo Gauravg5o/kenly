@@ -60,6 +60,9 @@ export async function markDocumentProcessing(
   documentId: string,
   workspaceId: string,
 ): Promise<DocumentRecord | null> {
+  if (!Types.ObjectId.isValid(documentId) || !Types.ObjectId.isValid(workspaceId)) {
+    return null;
+  }
   return DocumentModel.findOneAndUpdate(
     {
       _id: new Types.ObjectId(documentId),
@@ -77,6 +80,9 @@ export async function markDocumentReady(
   workspaceId: string,
   chunkCount: number,
 ): Promise<DocumentRecord | null> {
+  if (!Types.ObjectId.isValid(documentId) || !Types.ObjectId.isValid(workspaceId)) {
+    return null;
+  }
   return DocumentModel.findOneAndUpdate(
     {
       _id: new Types.ObjectId(documentId),
@@ -95,6 +101,9 @@ export async function markDocumentFailed(
   workspaceId: string,
   errorMessage: string,
 ): Promise<DocumentRecord | null> {
+  if (!Types.ObjectId.isValid(documentId) || !Types.ObjectId.isValid(workspaceId)) {
+    return null;
+  }
   return DocumentModel.findOneAndUpdate(
     {
       _id: new Types.ObjectId(documentId),
