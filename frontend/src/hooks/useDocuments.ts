@@ -11,15 +11,29 @@ import {
 } from '@/lib/constants';
 import type { PublicDocument } from '@/types/api';
 
+const HTTP_STATUS_BAD_REQUEST = 400;
+
 interface UseDocumentsResult {
   documents: PublicDocument[];
   isLoading: boolean;
   isUploading: boolean;
   busyDocumentId: string | null;
   errorMessage: string | null;
+  uploadErrorMessage: string | null;
+  clearUploadError: () => void;
   uploadDocument: (file: File) => Promise<boolean>;
   deleteDocument: (documentId: string) => Promise<void>;
   retryDocument: (documentId: string) => Promise<void>;
+}
+
+function formatUploadError(err: unknown): string {
+  if (err instanceof ApiRequestError) {
+    if (err.statusCode === HTTP_STATUS_BAD_REQUEST) {
+      return err.message || 'Upload rejected. Please choose a valid PDF or TXT file.';
+    }
+    return err.message;
+  }
+  return err instanceof Error ? err.message : 'Failed to upload document';
 }
 
 export function useDocuments(): UseDocumentsResult {
@@ -29,6 +43,7 @@ export function useDocuments(): UseDocumentsResult {
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [busyDocumentId, setBusyDocumentId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [uploadErrorMessage, setUploadErrorMessage] = useState<string | null>(null);
 
   const handleRequestError = useCallback(
     (err: unknown, fallback: string): void => {
@@ -74,10 +89,14 @@ export function useDocuments(): UseDocumentsResult {
     };
   }, [documents, fetchDocuments]);
 
+  const clearUploadError = useCallback((): void => {
+    setUploadErrorMessage(null);
+  }, []);
+
   const uploadDocument = useCallback(
     async (file: File): Promise<boolean> => {
       setIsUploading(true);
-      setErrorMessage(null);
+      setUploadErrorMessage(null);
       try {
         const formData = new FormData();
         formData.append('file', file);
@@ -88,13 +107,17 @@ export function useDocuments(): UseDocumentsResult {
         setDocuments((prev) => [response.document, ...prev]);
         return true;
       } catch (err) {
-        handleRequestError(err, 'Failed to upload document');
+        if (err instanceof ApiRequestError && err.statusCode === HTTP_STATUS_UNAUTHORIZED) {
+          router.replace(AUTH_ROUTES.LOGIN);
+          return false;
+        }
+        setUploadErrorMessage(formatUploadError(err));
         return false;
       } finally {
         setIsUploading(false);
       }
     },
-    [handleRequestError],
+    [router],
   );
 
   const deleteDocument = useCallback(
@@ -142,6 +165,8 @@ export function useDocuments(): UseDocumentsResult {
     isUploading,
     busyDocumentId,
     errorMessage,
+    uploadErrorMessage,
+    clearUploadError,
     uploadDocument,
     deleteDocument,
     retryDocument,

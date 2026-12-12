@@ -17,6 +17,8 @@ export default function DocumentsPage(): ReactElement {
     isUploading,
     busyDocumentId,
     errorMessage,
+    uploadErrorMessage,
+    clearUploadError,
     uploadDocument,
     deleteDocument,
     retryDocument,
@@ -63,7 +65,12 @@ export default function DocumentsPage(): ReactElement {
         </header>
 
         <ErrorBanner message={errorMessage} />
-        <DocumentUploadForm isUploading={isUploading} onUpload={uploadDocument} />
+        <DocumentUploadForm
+          isUploading={isUploading}
+          uploadErrorMessage={uploadErrorMessage}
+          onClearError={clearUploadError}
+          onUpload={uploadDocument}
+        />
         <DocumentList
           documents={documents}
           isLoading={docsLoading}
