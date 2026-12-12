@@ -2,7 +2,7 @@ import cors from 'cors';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
-import { RATE_LIMIT } from '../config/constants.js';
+import { API_V1_PREFIX, DOCUMENTS_ROUTE_PATH, RATE_LIMIT } from '../config/constants.js';
 import { env } from '../config/env.js';
 import { TooManyRequestsError } from '../errors/AppError.js';
 import { sanitizeInputValue } from '../security/inputSanitizer.js';
@@ -25,10 +25,28 @@ interface RateLimiterOptions {
   enforceInTest?: boolean;
 }
 
+function isDocumentPollingRequest(req: Request): boolean {
+  return req.method === 'GET' && req.path.startsWith(`${API_V1_PREFIX}${DOCUMENTS_ROUTE_PATH}`);
+}
+
 export function createGlobalRateLimiter(options: RateLimiterOptions = {}): RequestHandler {
   return rateLimit({
     windowMs: RATE_LIMIT.GLOBAL_WINDOW_MS,
     limit: options.maxRequests ?? RATE_LIMIT.GLOBAL_MAX_REQUESTS,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: (req) =>
+      (!options.enforceInTest && env.NODE_ENV === 'test') || isDocumentPollingRequest(req),
+    handler: (_req, _res, next) => {
+      next(new TooManyRequestsError());
+    },
+  });
+}
+
+export function createDocumentPollingRateLimiter(options: RateLimiterOptions = {}): RequestHandler {
+  return rateLimit({
+    windowMs: RATE_LIMIT.DOCUMENT_POLLING_WINDOW_MS,
+    limit: options.maxRequests ?? RATE_LIMIT.DOCUMENT_POLLING_MAX_REQUESTS,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     skip: () => !options.enforceInTest && env.NODE_ENV === 'test',
