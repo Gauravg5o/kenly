@@ -1,18 +1,22 @@
 export const API_V1_PREFIX = '/api/v1';
 export const HEALTH_ROUTE_PATH = '/health';
+export const DOCUMENTS_ROUTE_PATH = '/documents';
 
 export const HTTP_STATUS = {
   OK: 200,
   CREATED: 201,
+  ACCEPTED: 202,
   NO_CONTENT: 204,
   BAD_REQUEST: 400,
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  PAYLOAD_TOO_LARGE: 413,
   UNPROCESSABLE_ENTITY: 422,
   TOO_MANY_REQUESTS: 429,
   INTERNAL_SERVER_ERROR: 500,
+  BAD_GATEWAY: 502,
   SERVICE_UNAVAILABLE: 503,
 } as const;
 
@@ -23,11 +27,14 @@ export const ERROR_CODES = {
   FORBIDDEN: 'FORBIDDEN',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   CSRF_INVALID: 'CSRF_INVALID',
   PROXY_SECRET_INVALID: 'PROXY_SECRET_INVALID',
   TOKEN_REUSE_DETECTED: 'TOKEN_REUSE_DETECTED',
+  DOCUMENT_LIMIT_REACHED: 'DOCUMENT_LIMIT_REACHED',
+  EMBEDDING_FAILED: 'EMBEDDING_FAILED',
 } as const;
 
 export const COOKIE_NAMES = {
@@ -65,6 +72,8 @@ export const JWT_SECRET_MIN_LENGTH = 32;
 export const RATE_LIMIT = {
   GLOBAL_WINDOW_MS: 15 * 60 * 1000,
   GLOBAL_MAX_REQUESTS: 200,
+  DOCUMENT_POLLING_WINDOW_MS: 15 * 60 * 1000,
+  DOCUMENT_POLLING_MAX_REQUESTS: 1200,
   AUTH_WINDOW_MS: 15 * 60 * 1000,
   AUTH_MAX_REQUESTS: 20,
 } as const;
@@ -79,3 +88,51 @@ export type WorkspacePlan = (typeof WORKSPACE_PLANS)[number];
 
 export const USER_ROLES = ['owner', 'member'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+
+export const DOCUMENT_STATUSES = ['pending', 'processing', 'ready', 'failed'] as const;
+export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
+
+export const DOCUMENT_MIME_TYPES = ['application/pdf', 'text/plain'] as const;
+export type DocumentMimeType = (typeof DOCUMENT_MIME_TYPES)[number];
+
+export const EMBEDDING_PROVIDERS = ['gemini'] as const;
+export type EmbeddingProviderName = (typeof EMBEDDING_PROVIDERS)[number];
+
+export const EMBEDDING_DEFAULTS = {
+  PROVIDER: 'gemini',
+  MODEL: 'gemini-embedding-001',
+  DIMENSIONS: 768,
+  MIN_DIMENSIONS: 128,
+  MAX_DIMENSIONS: 3072,
+  NATIVE_FULL_DIMENSIONS: 3072,
+  BATCH_SIZE: 10,
+  BATCH_DELAY_MS: 250,
+  TIMEOUT_MS: 15_000,
+  MAX_RETRIES: 3,
+  INITIAL_BACKOFF_MS: 1000,
+  API_BASE_URL: 'https://generativelanguage.googleapis.com/v1beta',
+  API_KEY_HEADER: 'x-goog-api-key',
+} as const;
+
+export const INGESTION = {
+  UPLOAD_FIELD_NAME: 'file',
+  MAX_UPLOAD_BYTES: 5 * 1024 * 1024,
+  MAX_PDF_PAGES: 100,
+  EXTRACTION_TIMEOUT_MS: 15_000,
+  DEFAULT_MAX_DOCS_PER_WORKSPACE: 20,
+  MAX_DOCS_CONFIG_CEILING: 1000,
+  CHUNK_TARGET_TOKENS: 500,
+  CHUNK_OVERLAP_TOKENS: 50,
+  FILENAME_MAX_LENGTH: 120,
+  RESTART_INTERRUPTED_MESSAGE:
+    'Ingestion interrupted by server restart. Retry to process this document.',
+} as const;
+
+export const RETRIEVAL = {
+  VECTOR_INDEX_NAME: 'chunks_vector_index',
+  VECTOR_PATH: 'embedding',
+  DEFAULT_TOP_K: 5,
+  MAX_TOP_K: 20,
+  NUM_CANDIDATES_MULTIPLIER: 10,
+  MAX_QUERY_LENGTH: 2000,
+} as const;

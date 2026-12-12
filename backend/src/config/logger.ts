@@ -4,10 +4,14 @@ import { env } from './env.js';
 const REDACTED_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
+  'req.headers["x-goog-api-key"]',
+  'req.headers["x-proxy-secret"]',
   'res.headers["set-cookie"]',
   '*.password',
   '*.passwordHash',
   '*.token',
+  '*.geminiApiKey',
+  '*.apiKey',
 ];
 
 function createLogger(): Logger {
