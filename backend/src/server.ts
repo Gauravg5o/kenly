@@ -3,12 +3,16 @@ import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
-import { recoverInterruptedDocumentsOnStartup } from './services/ingestion.service.js';
+import {
+  drainActiveIngestionBeforeShutdown,
+  recoverInterruptedDocumentsOnStartup,
+} from './services/ingestion.service.js';
 
 function registerShutdownHooks(server: Server): void {
   const shutdown = async (signal: string): Promise<void> => {
     logger.info({ signal }, 'Shutting down HTTP server');
     server.close(async () => {
+      await drainActiveIngestionBeforeShutdown();
       await disconnectDatabase();
       process.exit(0);
     });

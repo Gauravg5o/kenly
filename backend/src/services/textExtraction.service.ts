@@ -21,7 +21,7 @@ async function extractPdfTextWithPageCheck(buffer: Buffer): Promise<string> {
     const extracted = await extractText(pdf, { mergePages: true });
     return extracted.text;
   } finally {
-    await pdf.destroy();
+    await pdf.cleanup();
   }
 }
 

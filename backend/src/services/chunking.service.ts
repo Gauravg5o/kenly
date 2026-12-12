@@ -26,7 +26,7 @@ function splitLongSegmentByTokens(segment: string, maxTokens: number): string[] 
   return parts;
 }
 
-function splitIntoSemanticUnits(text: string, maxTokens: number): string[] {
+function splitIntoSemanticUnits(text: string, maxUnitTokens: number): string[] {
   const paragraphs = text
     .split(/\n{2,}/)
     .map((paragraph) => paragraph.trim())
@@ -34,7 +34,7 @@ function splitIntoSemanticUnits(text: string, maxTokens: number): string[] {
 
   const units: string[] = [];
   for (const paragraph of paragraphs) {
-    if (countTokens(paragraph) <= maxTokens) {
+    if (countTokens(paragraph) <= maxUnitTokens) {
       units.push(paragraph);
       continue;
     }
@@ -44,10 +44,10 @@ function splitIntoSemanticUnits(text: string, maxTokens: number): string[] {
       .filter((sentence) => sentence.length > 0);
 
     for (const sentence of sentences) {
-      if (countTokens(sentence) <= maxTokens) {
+      if (countTokens(sentence) <= maxUnitTokens) {
         units.push(sentence);
       } else {
-        units.push(...splitLongSegmentByTokens(sentence, maxTokens));
+        units.push(...splitLongSegmentByTokens(sentence, maxUnitTokens));
       }
     }
   }
@@ -91,7 +91,8 @@ export function chunkDocumentText(rawText: string, options: ChunkingOptions = {}
     return [];
   }
 
-  const units = splitIntoSemanticUnits(normalized, targetTokens);
+  const maxUnitTokens = Math.max(1, targetTokens - overlapTokens);
+  const units = splitIntoSemanticUnits(normalized, maxUnitTokens);
   const chunks: TextChunk[] = [];
   let activeUnits: string[] = [];
 
@@ -105,6 +106,12 @@ export function chunkDocumentText(rawText: string, options: ChunkingOptions = {}
         tokenCount: countTokens(finalizedText),
       });
       activeUnits = buildOverlapUnits(activeUnits, overlapTokens);
+      if (
+        activeUnits.length > 0 &&
+        countTokens(`${activeUnits.join('\n\n')}\n\n${unit}`) > targetTokens
+      ) {
+        activeUnits = [];
+      }
     }
     activeUnits.push(unit);
   }

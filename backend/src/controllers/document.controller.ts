@@ -8,7 +8,7 @@ import {
   listWorkspaceDocuments,
   retryFailedDocument,
   uploadAndQueueDocument,
-} from '../services/ingestion.service.js';
+} from '../services/document.service.js';
 
 export async function uploadDocumentController(req: Request, res: Response): Promise<void> {
   if (!req.auth) {
