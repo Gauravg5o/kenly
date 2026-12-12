@@ -1,7 +1,9 @@
 import { Types } from 'mongoose';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BadRequestError } from '../../src/errors/AppError.js';
+import { ChunkModel } from '../../src/models/chunk.model.js';
 import {
+  atlasVectorSearchRepository,
   buildAtlasVectorSearchPipeline,
   type VectorSearchRepository,
 } from '../../src/repositories/vectorSearch.repository.js';
@@ -9,6 +11,10 @@ import type { EmbeddingProvider } from '../../src/services/embeddingProvider.js'
 import { retrieveRelevantChunks } from '../../src/services/retrieval.service.js';
 
 describe('Retrieval service and Atlas vector pipeline', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('embeds the query and queries the vector repository scoped by workspaceId', async () => {
     const workspaceId = new Types.ObjectId().toString();
     const fakeEmbeddingProvider: EmbeddingProvider = {
@@ -75,5 +81,35 @@ describe('Retrieval service and Atlas vector pipeline', () => {
     expect(vectorStage.$vectorSearch.index).toBe('chunks_vector_index');
     expect(vectorStage.$vectorSearch.filter.workspaceId).toBeInstanceOf(Types.ObjectId);
     expect(String(vectorStage.$vectorSearch.filter.workspaceId)).toBe(workspaceId);
+  });
+
+  it('passes a real ObjectId filter to ChunkModel.aggregate in AtlasVectorSearchRepository', async () => {
+    const workspaceId = new Types.ObjectId().toString();
+    const aggregateSpy = vi.spyOn(ChunkModel, 'aggregate').mockResolvedValue([]);
+
+    await atlasVectorSearchRepository.searchWorkspaceChunks({
+      workspaceId,
+      queryVector: [0.5, 0.5],
+      topK: 4,
+    });
+
+    expect(aggregateSpy).toHaveBeenCalledTimes(1);
+    const passedPipeline = aggregateSpy.mock.calls[0]?.[0] as Array<{
+      $vectorSearch?: { filter?: { workspaceId?: unknown } };
+      $match?: { 'sourceDocument.workspaceId'?: unknown };
+    }>;
+    expect(passedPipeline[0]?.$vectorSearch?.filter?.workspaceId).toBeInstanceOf(Types.ObjectId);
+    expect(String(passedPipeline[0]?.$vectorSearch?.filter?.workspaceId)).toBe(workspaceId);
+    expect(passedPipeline[3]?.$match?.['sourceDocument.workspaceId']).toBeInstanceOf(
+      Types.ObjectId,
+    );
+
+    const invalidResult = await atlasVectorSearchRepository.searchWorkspaceChunks({
+      workspaceId: 'not-an-object-id',
+      queryVector: [0.5, 0.5],
+      topK: 4,
+    });
+    expect(invalidResult).toEqual([]);
+    expect(aggregateSpy).toHaveBeenCalledTimes(1);
   });
 });
