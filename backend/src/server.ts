@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
+import { recoverInterruptedDocumentsOnStartup } from './services/ingestion.service.js';
 
 function registerShutdownHooks(server: Server): void {
   const shutdown = async (signal: string): Promise<void> => {
@@ -23,6 +24,7 @@ function registerShutdownHooks(server: Server): void {
 
 async function startServer(): Promise<void> {
   await connectDatabase(env.MONGODB_URI);
+  await recoverInterruptedDocumentsOnStartup();
   const app = createApp();
   const server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Kenly backend listening');
