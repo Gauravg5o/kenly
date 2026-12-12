@@ -24,6 +24,22 @@ export interface AuthSessionData {
   workspace: PublicWorkspace;
 }
 
+export type DocumentStatus = 'pending' | 'processing' | 'ready' | 'failed';
+export type DocumentMimeType = 'application/pdf' | 'text/plain';
+
+export interface PublicDocument {
+  id: string;
+  workspaceId: string;
+  name: string;
+  mimeType: DocumentMimeType;
+  sizeBytes: number;
+  status: DocumentStatus;
+  errorMessage: string | null;
+  chunkCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ApiSuccessEnvelope<T> {
   success: true;
   data: T;
