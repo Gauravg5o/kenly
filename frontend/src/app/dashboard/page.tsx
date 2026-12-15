@@ -33,8 +33,14 @@ export default function DashboardPage(): ReactElement {
           </div>
           <nav className="flex items-center gap-3">
             <Link
-              href={AUTH_ROUTES.DOCUMENTS}
+              href={AUTH_ROUTES.CHAT}
               className="rounded-input bg-brand px-4 py-2 text-sm font-medium text-brand-ink hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand/30"
+            >
+              Open chat
+            </Link>
+            <Link
+              href={AUTH_ROUTES.DOCUMENTS}
+              className="rounded-input border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-brand/20"
             >
               Manage documents
             </Link>
