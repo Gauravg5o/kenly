@@ -40,6 +40,34 @@ export interface PublicDocument {
   updatedAt: string;
 }
 
+export type MessageRole = 'user' | 'assistant';
+
+export interface Citation {
+  documentId: string;
+  documentName: string;
+  chunkIndex: number;
+  score: number;
+}
+
+export interface PublicConversation {
+  id: string;
+  workspaceId: string;
+  userId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicMessage {
+  id: string;
+  workspaceId: string;
+  conversationId: string;
+  role: MessageRole;
+  content: string;
+  citations: Citation[];
+  createdAt: string;
+}
+
 export interface ApiSuccessEnvelope<T> {
   success: true;
   data: T;

@@ -99,11 +99,11 @@ async function parseJsonResponse<T>(response: Response): Promise<T> {
   return payload.data;
 }
 
-export async function apiRequest<T>(
+export async function apiStreamRequest(
   path: string,
   init: RequestInit = {},
   allowRefresh = true,
-): Promise<T> {
+): Promise<Response> {
   let response = await executeFetch(path, init);
 
   if (
@@ -119,5 +119,17 @@ export async function apiRequest<T>(
     }
   }
 
+  if (!response.ok) {
+    await parseJsonResponse<never>(response);
+  }
+  return response;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  allowRefresh = true,
+): Promise<T> {
+  const response = await apiStreamRequest(path, init, allowRefresh);
   return parseJsonResponse<T>(response);
 }

@@ -9,6 +9,7 @@ export const AUTH_ROUTES = {
   SIGNUP: '/signup',
   DASHBOARD: '/dashboard',
   DOCUMENTS: '/documents',
+  CHAT: '/chat',
 } as const;
 
 export const API_ENDPOINTS = {
@@ -19,6 +20,8 @@ export const API_ENDPOINTS = {
   LOGOUT: '/auth/logout',
   ME: '/auth/me',
   DOCUMENTS: '/documents',
+  CHAT: '/chat',
+  CONVERSATIONS: '/conversations',
 } as const;
 
 export const HTTP_STATUS_UNAUTHORIZED = 401;
