@@ -69,6 +69,19 @@ export function createAuthRateLimiter(options: RateLimiterOptions = {}): Request
   });
 }
 
+export function createChatRateLimiter(options: RateLimiterOptions = {}): RequestHandler {
+  return rateLimit({
+    windowMs: RATE_LIMIT.CHAT_WINDOW_MS,
+    limit: options.maxRequests ?? RATE_LIMIT.CHAT_MAX_REQUESTS,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    skip: () => !options.enforceInTest && env.NODE_ENV === 'test',
+    handler: (_req, _res, next) => {
+      next(new TooManyRequestsError('Too many chat requests, please wait before sending more'));
+    },
+  });
+}
+
 export function sanitizeRequestMiddleware(req: Request, _res: Response, next: NextFunction): void {
   if (req.body !== undefined) {
     req.body = sanitizeInputValue(req.body);
