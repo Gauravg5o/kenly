@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  CHAT_DEFAULTS,
+  CHAT_PROVIDERS,
   EMBEDDING_DEFAULTS,
   EMBEDDING_PROVIDERS,
   INGESTION,
@@ -41,6 +43,8 @@ const envSchema = z.object({
     .max(EMBEDDING_DEFAULTS.MAX_DIMENSIONS)
     .default(EMBEDDING_DEFAULTS.DIMENSIONS),
   GEMINI_API_KEY: z.string().trim().min(1, 'GEMINI_API_KEY is required'),
+  CHAT_PROVIDER: z.enum(CHAT_PROVIDERS).default(CHAT_DEFAULTS.PROVIDER),
+  CHAT_MODEL: z.string().trim().min(1).default(CHAT_DEFAULTS.MODEL),
   MAX_DOCUMENTS_PER_WORKSPACE: z.coerce
     .number()
     .int()

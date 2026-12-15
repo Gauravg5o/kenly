@@ -35,6 +35,7 @@ export const ERROR_CODES = {
   TOKEN_REUSE_DETECTED: 'TOKEN_REUSE_DETECTED',
   DOCUMENT_LIMIT_REACHED: 'DOCUMENT_LIMIT_REACHED',
   EMBEDDING_FAILED: 'EMBEDDING_FAILED',
+  CHAT_PROVIDER_FAILED: 'CHAT_PROVIDER_FAILED',
 } as const;
 
 export const COOKIE_NAMES = {
@@ -76,6 +77,8 @@ export const RATE_LIMIT = {
   DOCUMENT_POLLING_MAX_REQUESTS: 1200,
   AUTH_WINDOW_MS: 15 * 60 * 1000,
   AUTH_MAX_REQUESTS: 20,
+  CHAT_WINDOW_MS: 15 * 60 * 1000,
+  CHAT_MAX_REQUESTS: 30,
 } as const;
 
 export const JSON_BODY_LIMIT = '100kb';
@@ -135,4 +138,23 @@ export const RETRIEVAL = {
   MAX_TOP_K: 20,
   NUM_CANDIDATES_MULTIPLIER: 10,
   MAX_QUERY_LENGTH: 2000,
+} as const;
+
+export const MESSAGE_ROLES = ['user', 'assistant'] as const;
+export type MessageRole = (typeof MESSAGE_ROLES)[number];
+
+export const CHAT_PROVIDERS = ['gemini'] as const;
+export type ChatProviderName = (typeof CHAT_PROVIDERS)[number];
+
+export const CHAT_DEFAULTS = {
+  PROVIDER: 'gemini',
+  MODEL: 'gemini-2.5-flash',
+  TIMEOUT_MS: 30_000,
+  MAX_RETRIES: 2,
+  INITIAL_BACKOFF_MS: 1000,
+  MAX_MESSAGE_LENGTH: 2000,
+  MAX_HISTORY_MESSAGES: 10,
+  MAX_CONVERSATION_TITLE_LENGTH: 80,
+  INSUFFICIENT_CONTEXT_MESSAGE:
+    'I could not find enough information in your workspace documents to answer that question.',
 } as const;
