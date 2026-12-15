@@ -9,5 +9,7 @@ process.env.EMBEDDING_PROVIDER = 'gemini';
 process.env.EMBEDDING_MODEL = 'gemini-embedding-001';
 process.env.EMBEDDING_DIMENSIONS = '768';
 process.env.GEMINI_API_KEY = 'test-gemini-api-key-not-real';
+process.env.CHAT_PROVIDER = 'gemini';
+process.env.CHAT_MODEL = 'gemini-2.5-flash';
 process.env.MAX_DOCUMENTS_PER_WORKSPACE = '20';
 process.env.LOG_LEVEL = 'silent';
