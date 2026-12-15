@@ -6,7 +6,8 @@ Kenly is a multi-tenant retrieval-augmented generation (RAG) chatbot SaaS. Each 
 
 - **Phase 1 (Foundation)**: Complete. Includes monorepo tooling, strict TypeScript configuration, ESLint/Prettier/Husky, Zod-validated environment configuration, Pino logging, centralized error handling, MongoDB models (`Workspace`, `User`, `RefreshToken`), cookie-based JWT auth with refresh token rotation, same-origin API proxy, and auth/proxy integration tests.
 - **Phase 2 (RAG Core)**: Complete. Includes PDF/TXT upload with magic-byte validation, text extraction limits, token-aware chunking (~500 tokens, ~50 overlap), Gemini `gemini-embedding-001` embeddings (768 dims, batching, retry/backoff), sequential background ingestion with startup recovery, MongoDB Atlas Vector Search retrieval scoped by `workspaceId`, and the Documents management UI.
-- **Phases 3–7**: Planned (streaming chat with citations, embeddable widget and billing, security hardening, production readiness, Docker/CI).
+- **Phase 3 (Chat MVP)**: Complete. Includes `Conversation` and `Message` models, `ChatProvider` with Gemini `gemini-2.5-flash` SSE streaming, prompt-injection delimiter isolation, `POST /api/v1/chat` with citations and dedicated rate limiting, conversation CRUD endpoints, and the `/chat` UI with stop/streaming support.
+- **Phases 4–7**: Planned (embeddable widget and billing, security hardening, production readiness, Docker/CI).
 
 ## Tech Stack
 
@@ -57,7 +58,7 @@ Generate a 32-byte hex shared secret for `PROXY_SHARED_SECRET`:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Set the same generated value for `PROXY_SHARED_SECRET` in both `backend/.env` and `frontend/.env.local`. Also configure `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (distinct 32+ char strings), and `GEMINI_API_KEY` (plus optional `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, and `MAX_DOCUMENTS_PER_WORKSPACE`) in `backend/.env`.
+Set the same generated value for `PROXY_SHARED_SECRET` in both `backend/.env` and `frontend/.env.local`. Also configure `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` (distinct 32+ char strings), and `GEMINI_API_KEY` (plus optional `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, `CHAT_PROVIDER`, `CHAT_MODEL`, and `MAX_DOCUMENTS_PER_WORKSPACE`) in `backend/.env`.
 
 ### 3. Run the development servers
 

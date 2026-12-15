@@ -121,3 +121,20 @@ Default `EMBEDDING_DIMENSIONS` to `768` (configurable `128..3072` via env) using
 ### Trade-offs
 
 - Reduces vector storage and index memory by 4x with minimal retrieval quality loss. Changing `EMBEDDING_MODEL` or `EMBEDDING_DIMENSIONS` later requires re-embedding all stored chunks and recreating the Atlas Vector Search index with matching `numDimensions`.
+
+## 7. Streaming Chat via SSE and Gemini `gemini-2.5-flash`
+
+### Context
+
+Chat answers must stream token-by-token through the Cloudflare Next.js same-origin proxy (`frontend/src/app/api/v1/[...path]/route.ts`), support user cancellation (`Stop`), attach source citations, and treat retrieved document text as untrusted data.
+
+### Decision
+
+- **Provider & Model (`ChatProvider`)**: Implement `GeminiChatProvider` using `gemini-2.5-flash` (configurable via `CHAT_PROVIDER` and `CHAT_MODEL`) against `:streamGenerateContent?alt=sse` with `x-goog-api-key` header auth and `429`/`5xx` retry before stream start.
+- **SSE Event Protocol**: `POST /api/v1/chat` streams `conversation`, `token`, `citations`, `done`, and `error` events over `text/event-stream` (`X-Accel-Buffering: no`). The Next.js proxy returns `upstreamResponse.body` directly without buffering.
+- **Prompt-Injection Mitigation & Persistence**: Retrieved chunks are wrapped in `<context_chunk>` delimiters (with nested `<context_chunk>` tags escaped) and paired with a system instruction to ignore directives inside retrieved data. When zero chunks match, the service streams a deterministic insufficient-context response without calling the LLM. Both user and assistant messages (with citations) are persisted in MongoDB scoped by `workspaceId`.
+
+### Trade-offs
+
+- **Dedicated chat rate limit**: `POST /api/v1/chat` enforces a separate `30` requests / 15-minute window to protect Gemini free-tier RPM/TPM quotas independently of document polling.
+- **Partial stream on Stop**: Aborting mid-stream stops token delivery immediately and persists whatever partial reply was generated so conversation history remains coherent.
