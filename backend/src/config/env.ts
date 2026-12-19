@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { JWT_SECRET_MIN_LENGTH, PROXY_SECRET_MIN_LENGTH } from './constants.js';
+import {
+  CHAT_DEFAULTS,
+  CHAT_PROVIDERS,
+  EMBEDDING_DEFAULTS,
+  EMBEDDING_PROVIDERS,
+  INGESTION,
+  JWT_SECRET_MIN_LENGTH,
+  PROXY_SECRET_MIN_LENGTH,
+} from './constants.js';
 
 const DEFAULT_PORT = 4000;
 
@@ -26,6 +34,23 @@ const envSchema = z.object({
       PROXY_SECRET_MIN_LENGTH,
       `PROXY_SHARED_SECRET must be at least ${PROXY_SECRET_MIN_LENGTH} chars`,
     ),
+  EMBEDDING_PROVIDER: z.enum(EMBEDDING_PROVIDERS).default(EMBEDDING_DEFAULTS.PROVIDER),
+  EMBEDDING_MODEL: z.string().trim().min(1).default(EMBEDDING_DEFAULTS.MODEL),
+  EMBEDDING_DIMENSIONS: z.coerce
+    .number()
+    .int()
+    .min(EMBEDDING_DEFAULTS.MIN_DIMENSIONS)
+    .max(EMBEDDING_DEFAULTS.MAX_DIMENSIONS)
+    .default(EMBEDDING_DEFAULTS.DIMENSIONS),
+  GEMINI_API_KEY: z.string().trim().min(1, 'GEMINI_API_KEY is required'),
+  CHAT_PROVIDER: z.enum(CHAT_PROVIDERS).default(CHAT_DEFAULTS.PROVIDER),
+  CHAT_MODEL: z.string().trim().min(1).default(CHAT_DEFAULTS.MODEL),
+  MAX_DOCUMENTS_PER_WORKSPACE: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(INGESTION.MAX_DOCS_CONFIG_CEILING)
+    .default(INGESTION.DEFAULT_MAX_DOCS_PER_WORKSPACE),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 

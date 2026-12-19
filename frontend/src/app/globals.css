@@ -13,6 +13,12 @@
   --color-danger: #b91c1c;
   --color-danger-bg: #fef2f2;
   --color-danger-border: #fecaca;
+  --color-success: #15803d;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-warning: #a16207;
+  --color-warning-bg: #fefce8;
+  --color-warning-border: #fef08a;
   --radius-card: 0.75rem;
   --radius-input: 0.5rem;
   --spacing-page: 1.5rem;

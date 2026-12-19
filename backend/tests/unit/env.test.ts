@@ -11,6 +11,11 @@ describe('Environment validation', () => {
       JWT_REFRESH_SECRET: 'a-very-secure-refresh-secret-with-32-chars',
       FRONTEND_ORIGIN: 'https://app.kenly.io',
       PROXY_SHARED_SECRET: 'a-very-secure-proxy-secret-with-32-chars',
+      EMBEDDING_PROVIDER: 'gemini',
+      EMBEDDING_MODEL: 'gemini-embedding-001',
+      EMBEDDING_DIMENSIONS: '768',
+      GEMINI_API_KEY: 'test-gemini-key',
+      MAX_DOCUMENTS_PER_WORKSPACE: '25',
       LOG_LEVEL: 'warn',
     });
 
@@ -18,9 +23,11 @@ describe('Environment validation', () => {
     expect(parsed.NODE_ENV).toBe('production');
     expect(parsed.FRONTEND_ORIGIN).toBe('https://app.kenly.io');
     expect(parsed.PROXY_SHARED_SECRET).toBe('a-very-secure-proxy-secret-with-32-chars');
+    expect(parsed.EMBEDDING_DIMENSIONS).toBe(768);
+    expect(parsed.MAX_DOCUMENTS_PER_WORKSPACE).toBe(25);
   });
 
-  it('rejects missing or weak JWT or proxy secrets at startup', () => {
+  it('rejects missing or weak secrets and out-of-range embedding dimensions', () => {
     expect(() =>
       parseEnv({
         NODE_ENV: 'development',
@@ -29,6 +36,8 @@ describe('Environment validation', () => {
         JWT_REFRESH_SECRET: 'also-short',
         FRONTEND_ORIGIN: 'http://localhost:3000',
         PROXY_SHARED_SECRET: 'short',
+        EMBEDDING_DIMENSIONS: '64',
+        GEMINI_API_KEY: '',
       }),
     ).toThrow(/Invalid environment configuration/);
   });

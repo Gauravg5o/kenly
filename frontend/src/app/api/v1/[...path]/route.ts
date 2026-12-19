@@ -42,13 +42,14 @@ async function proxyApiRequest(request: Request, context: RouteContext): Promise
     BACKEND_ORIGIN,
   );
 
-  const init: RequestInit = {
+  const init: RequestInit & { duplex?: 'half' } = {
     method: request.method,
     headers: buildUpstreamHeaders(request.headers, PROXY_SHARED_SECRET),
     redirect: 'manual',
   };
   if (!METHODS_WITHOUT_BODY.has(request.method) && request.body !== null) {
-    init.body = await request.arrayBuffer();
+    init.body = request.body;
+    init.duplex = 'half';
   }
 
   let upstreamResponse: Response;

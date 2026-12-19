@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { MulterError } from 'multer';
 import { ZodError } from 'zod';
 import { ERROR_CODES, HTTP_STATUS, MONGO_DUPLICATE_KEY_CODE } from '../config/constants.js';
 import { logger } from '../config/logger.js';
@@ -39,6 +40,15 @@ export function errorMiddleware(
 ): void {
   if (err instanceof AppError) {
     sendError(res, err.statusCode, err.code, err.message, err.details);
+    return;
+  }
+
+  if (err instanceof MulterError) {
+    const statusCode =
+      err.code === 'LIMIT_FILE_SIZE' ? HTTP_STATUS.PAYLOAD_TOO_LARGE : HTTP_STATUS.BAD_REQUEST;
+    const errorCode =
+      err.code === 'LIMIT_FILE_SIZE' ? ERROR_CODES.PAYLOAD_TOO_LARGE : ERROR_CODES.BAD_REQUEST;
+    sendError(res, statusCode, errorCode, err.message);
     return;
   }
 
