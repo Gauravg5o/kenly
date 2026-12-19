@@ -23,6 +23,12 @@ export class AppError extends Error {
   }
 }
 
+export class BadRequestError extends AppError {
+  constructor(message: string, details: unknown = undefined) {
+    super(message, HTTP_STATUS.BAD_REQUEST, ERROR_CODES.BAD_REQUEST, details);
+  }
+}
+
 export class UnauthorizedError extends AppError {
   constructor(message = 'Authentication required', code: string = ERROR_CODES.UNAUTHORIZED) {
     super(message, HTTP_STATUS.UNAUTHORIZED, code);
@@ -47,6 +53,12 @@ export class ConflictError extends AppError {
   }
 }
 
+export class PayloadTooLargeError extends AppError {
+  constructor(message: string) {
+    super(message, HTTP_STATUS.PAYLOAD_TOO_LARGE, ERROR_CODES.PAYLOAD_TOO_LARGE);
+  }
+}
+
 export class ValidationError extends AppError {
   constructor(message: string, details: unknown) {
     super(message, HTTP_STATUS.UNPROCESSABLE_ENTITY, ERROR_CODES.VALIDATION_ERROR, details);
@@ -56,5 +68,11 @@ export class ValidationError extends AppError {
 export class TooManyRequestsError extends AppError {
   constructor(message = 'Too many requests, please try again later') {
     super(message, HTTP_STATUS.TOO_MANY_REQUESTS, ERROR_CODES.TOO_MANY_REQUESTS);
+  }
+}
+
+export class BadGatewayError extends AppError {
+  constructor(message: string, code: string = ERROR_CODES.EMBEDDING_FAILED) {
+    super(message, HTTP_STATUS.BAD_GATEWAY, code);
   }
 }

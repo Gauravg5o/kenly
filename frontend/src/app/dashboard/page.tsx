@@ -1,8 +1,10 @@
 'use client';
 
 import type { ReactElement } from 'react';
+import Link from 'next/link';
 import { ErrorBanner } from '@/components/auth/ErrorBanner';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { AUTH_ROUTES } from '@/lib/constants';
 
 export default function DashboardPage(): ReactElement {
   const { session, isLoading, errorMessage, logout } = useAuthSession();
@@ -29,13 +31,27 @@ export default function DashboardPage(): ReactElement {
               {session ? session.workspace.name : 'Workspace'}
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={handleLogoutClick}
-            className="rounded-input border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-brand/20"
-          >
-            Sign out
-          </button>
+          <nav className="flex items-center gap-3">
+            <Link
+              href={AUTH_ROUTES.CHAT}
+              className="rounded-input bg-brand px-4 py-2 text-sm font-medium text-brand-ink hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand/30"
+            >
+              Open chat
+            </Link>
+            <Link
+              href={AUTH_ROUTES.DOCUMENTS}
+              className="rounded-input border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-brand/20"
+            >
+              Manage documents
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogoutClick}
+              className="rounded-input border border-border bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-brand/20"
+            >
+              Sign out
+            </button>
+          </nav>
         </div>
 
         <div className="mt-6">

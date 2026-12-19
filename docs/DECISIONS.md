@@ -76,3 +76,65 @@ Require a server-only shared secret (`PROXY_SHARED_SECRET`, minimum 32 character
 
 - **Shared secret rotation**: Both Cloudflare Workers secrets and Render environment variables must be updated together when rotating `PROXY_SHARED_SECRET`.
 - **Application-layer vs network-layer enforcement**: The Express process still receives direct TCP connections to Render and drops unauthorized ones at middleware; adding Render private networking or Cloudflare mTLS in front of Render remains an optional infrastructure upgrade later.
+
+## 4. In-Process Sequential Background Ingestion (`sourceText` + Startup Recovery)
+
+### Context
+
+Document uploads (`POST /api/v1/documents`) must return `202 Accepted` immediately while chunking and Gemini embedding run asynchronously. Running many documents concurrently on free-tier Gemini quotas (`100` RPM / `30,000` TPM, metered per embedded item in `batchEmbedContents`) causes rapid `429` failures, and storing raw uploaded PDFs requires external object storage.
+
+### Decision
+
+- Validate file magic bytes, extract text synchronously (with `MAX_PDF_PAGES = 100` and `EXTRACTION_TIMEOUT_MS = 15000`), and store `sourceText` on `Document` (`select: false`).
+- Enqueue ingestion jobs onto an in-process sequential FIFO queue (`ingestion.service.ts`) so one document is embedded at a time, batching `10` chunks per `:batchEmbedContents` request with pacing and exponential backoff.
+- Clear `sourceText` (`$unset`) as soon as a document reaches `ready`, keeping it only while `pending` or `failed` so `POST /api/v1/documents/:id/retry` works without object storage.
+- On server startup (`server.ts`), mark any document stuck in `processing` as `failed` so users can retry after a crash or deploy.
+
+### Trade-offs & Future Migration
+
+- **Single-instance durability**: An in-process queue and `sourceText` field avoid Redis/BullMQ and S3/R2 infrastructure in Phase 2, at the cost of interrupting in-flight jobs on restart (mitigated by startup recovery) and keeping extracted text in MongoDB until `ready`. Moving to an external durable job queue and object storage (R2/S3) is a clean drop-in replacement behind `uploadAndQueueDocument` and `retryFailedDocument`.
+
+## 5. Token-Aware Chunking (`js-tiktoken` Approximation)
+
+### Context
+
+Kenly chunks documents to `~500` tokens with `~50` token overlap before embedding with `gemini-embedding-001` (input cap `2,048` tokens).
+
+### Decision
+
+Use `js-tiktoken` (`cl100k_base`) locally to measure token counts and split along paragraph (`\n\n`) -> sentence -> token boundaries without making remote tokenizer API calls per paragraph.
+
+### Trade-offs
+
+- `cl100k_base` is an approximation of Gemini's SentencePiece tokenizer (typically within ~10–15% for English prose and code). Because target chunk size is `500` tokens—less than a quarter of `gemini-embedding-001`'s `2,048`-token limit—small tokenizer variance cannot exceed the model limit while keeping chunking fast, deterministic, and offline-testable.
+
+## 6. 768-Dimension Embeddings via Matryoshka Representation Learning (MRL)
+
+### Context
+
+`gemini-embedding-001` outputs `3,072` dimensions by default, which consumes 4x more RAM and storage in MongoDB Atlas Vector Search (a significant constraint on Atlas M0 free-tier clusters).
+
+### Decision
+
+Default `EMBEDDING_DIMENSIONS` to `768` (configurable `128..3072` via env) using Gemini's `outputDimensionality` parameter, and L2-normalize any vector returned below `3,072` dimensions before saving or querying (per Gemini API docs, truncated MRL vectors are not pre-normalized).
+
+### Trade-offs
+
+- Reduces vector storage and index memory by 4x with minimal retrieval quality loss. Changing `EMBEDDING_MODEL` or `EMBEDDING_DIMENSIONS` later requires re-embedding all stored chunks and recreating the Atlas Vector Search index with matching `numDimensions`.
+
+## 7. Streaming Chat via SSE and Gemini `gemini-2.5-flash`
+
+### Context
+
+Chat answers must stream token-by-token through the Cloudflare Next.js same-origin proxy (`frontend/src/app/api/v1/[...path]/route.ts`), support user cancellation (`Stop`), attach source citations, and treat retrieved document text as untrusted data.
+
+### Decision
+
+- **Provider & Model (`ChatProvider`)**: Implement `GeminiChatProvider` using `gemini-2.5-flash` (configurable via `CHAT_PROVIDER` and `CHAT_MODEL`) against `:streamGenerateContent?alt=sse` with `x-goog-api-key` header auth and `429`/`5xx` retry before stream start.
+- **SSE Event Protocol**: `POST /api/v1/chat` streams `conversation`, `token`, `citations`, `done`, and `error` events over `text/event-stream` (`X-Accel-Buffering: no`). The Next.js proxy returns `upstreamResponse.body` directly without buffering.
+- **Prompt-Injection Mitigation & Persistence**: Retrieved chunks are wrapped in `<context_chunk>` delimiters (with nested `<context_chunk>` tags escaped) and paired with a system instruction to ignore directives inside retrieved data. When zero chunks match, the service streams a deterministic insufficient-context response without calling the LLM. Both user and assistant messages (with citations) are persisted in MongoDB scoped by `workspaceId`.
+
+### Trade-offs
+
+- **Dedicated chat rate limit**: `POST /api/v1/chat` enforces a separate `30` requests / 15-minute window to protect Gemini free-tier RPM/TPM quotas independently of document polling.
+- **Partial stream on Stop**: Aborting mid-stream stops token delivery immediately and persists whatever partial reply was generated so conversation history remains coherent.

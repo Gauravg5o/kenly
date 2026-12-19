@@ -56,7 +56,7 @@ async function executeFetch(path: string, init: RequestInit): Promise<Response> 
   const method = (init.method ?? 'GET').toUpperCase();
   const headers = new Headers(init.headers);
 
-  if (init.body && !headers.has('Content-Type')) {
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -76,21 +76,34 @@ async function executeFetch(path: string, init: RequestInit): Promise<Response> 
 }
 
 async function parseJsonResponse<T>(response: Response): Promise<T> {
-  const payload = (await response.json()) as ApiSuccessEnvelope<T> | ApiErrorEnvelope;
-  if (!response.ok || !payload.success) {
-    const errorInfo = !payload.success
-      ? payload.error
-      : { code: 'REQUEST_FAILED', message: 'Request failed' };
+  let payload: ApiSuccessEnvelope<T> | ApiErrorEnvelope | null = null;
+  try {
+    payload = (await response.json()) as ApiSuccessEnvelope<T> | ApiErrorEnvelope;
+  } catch {
+    if (response.ok) {
+      throw new ApiRequestError(
+        'Invalid response format from server',
+        response.status,
+        'INVALID_RESPONSE',
+      );
+    }
+  }
+
+  if (!response.ok || !payload || !payload.success) {
+    const errorInfo =
+      payload && !payload.success
+        ? payload.error
+        : { code: 'REQUEST_FAILED', message: `Request failed with status ${response.status}` };
     throw new ApiRequestError(errorInfo.message, response.status, errorInfo.code);
   }
   return payload.data;
 }
 
-export async function apiRequest<T>(
+export async function apiStreamRequest(
   path: string,
   init: RequestInit = {},
   allowRefresh = true,
-): Promise<T> {
+): Promise<Response> {
   let response = await executeFetch(path, init);
 
   if (
@@ -106,5 +119,17 @@ export async function apiRequest<T>(
     }
   }
 
+  if (!response.ok) {
+    await parseJsonResponse<never>(response);
+  }
+  return response;
+}
+
+export async function apiRequest<T>(
+  path: string,
+  init: RequestInit = {},
+  allowRefresh = true,
+): Promise<T> {
+  const response = await apiStreamRequest(path, init, allowRefresh);
   return parseJsonResponse<T>(response);
 }
