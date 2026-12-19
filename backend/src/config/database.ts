@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
-import { MONGO_PING_COMMAND } from './constants.js';
+import { MONGO_CONNECT_OPTIONS, MONGO_PING_COMMAND } from './constants.js';
 import { logger } from './logger.js';
 
 export async function connectDatabase(mongoUri: string): Promise<void> {
-  await mongoose.connect(mongoUri);
+  await mongoose.connect(mongoUri, MONGO_CONNECT_OPTIONS);
   logger.info({ dbName: mongoose.connection.name }, 'Connected to MongoDB');
 }
 

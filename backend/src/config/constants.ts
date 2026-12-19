@@ -73,6 +73,16 @@ export const JSON_BODY_LIMIT = '100kb';
 export const TRUST_PROXY_HOPS = 2;
 export const MONGO_DUPLICATE_KEY_CODE = 11000;
 export const MONGO_PING_COMMAND = { ping: 1 } as const;
+export const MONGO_CONNECT_OPTIONS = {
+  serverSelectionTimeoutMS: 10_000,
+  socketTimeoutMS: 45_000,
+  maxPoolSize: 10,
+} as const;
+export const SERVER_TIMEOUTS = {
+  KEEP_ALIVE_MS: 65_000,
+  HEADERS_MS: 66_000,
+  SHUTDOWN_FORCE_EXIT_MS: 10_000,
+} as const;
 
 export const WORKSPACE_PLANS = ['free', 'pro'] as const;
 export type WorkspacePlan = (typeof WORKSPACE_PLANS)[number];

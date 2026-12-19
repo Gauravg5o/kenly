@@ -1,23 +1,39 @@
 import type { Server } from 'node:http';
 import { createApp } from './app.js';
+import { SERVER_TIMEOUTS } from './config/constants.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 
 function registerShutdownHooks(server: Server): void {
-  const shutdown = async (signal: string): Promise<void> => {
+  let isShuttingDown = false;
+
+  const shutdown = (signal: string): void => {
+    if (isShuttingDown) {
+      return;
+    }
+    isShuttingDown = true;
     logger.info({ signal }, 'Shutting down HTTP server');
+
+    const forceExitTimer = setTimeout(() => {
+      logger.warn('Forcing server shutdown after timeout');
+      process.exit(1);
+    }, SERVER_TIMEOUTS.SHUTDOWN_FORCE_EXIT_MS);
+    forceExitTimer.unref();
+
     server.close(async () => {
+      clearTimeout(forceExitTimer);
       await disconnectDatabase();
       process.exit(0);
     });
+    server.closeIdleConnections?.();
   };
 
   process.on('SIGINT', () => {
-    void shutdown('SIGINT');
+    shutdown('SIGINT');
   });
   process.on('SIGTERM', () => {
-    void shutdown('SIGTERM');
+    shutdown('SIGTERM');
   });
 }
 
@@ -27,6 +43,8 @@ async function startServer(): Promise<void> {
   const server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Kenly backend listening');
   });
+  server.keepAliveTimeout = SERVER_TIMEOUTS.KEEP_ALIVE_MS;
+  server.headersTimeout = SERVER_TIMEOUTS.HEADERS_MS;
   registerShutdownHooks(server);
 }
 
