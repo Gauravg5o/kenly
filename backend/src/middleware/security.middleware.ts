@@ -2,7 +2,12 @@ import cors from 'cors';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
-import { API_V1_PREFIX, DOCUMENTS_ROUTE_PATH, RATE_LIMIT } from '../config/constants.js';
+import {
+  API_V1_PREFIX,
+  DOCUMENTS_ROUTE_PATH,
+  HEALTH_ROUTE_PATH,
+  RATE_LIMIT,
+} from '../config/constants.js';
 import { env } from '../config/env.js';
 import { TooManyRequestsError } from '../errors/AppError.js';
 import { sanitizeInputValue } from '../security/inputSanitizer.js';
@@ -36,7 +41,9 @@ export function createGlobalRateLimiter(options: RateLimiterOptions = {}): Reque
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     skip: (req) =>
-      (!options.enforceInTest && env.NODE_ENV === 'test') || isDocumentPollingRequest(req),
+      (!options.enforceInTest && env.NODE_ENV === 'test') ||
+      isDocumentPollingRequest(req) ||
+      req.path === `${API_V1_PREFIX}${HEALTH_ROUTE_PATH}`,
     handler: (_req, _res, next) => {
       next(new TooManyRequestsError());
     },
@@ -62,7 +69,9 @@ export function createAuthRateLimiter(options: RateLimiterOptions = {}): Request
     limit: options.maxRequests ?? RATE_LIMIT.AUTH_MAX_REQUESTS,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    skip: () => !options.enforceInTest && env.NODE_ENV === 'test',
+    skip: (req) =>
+      (!options.enforceInTest && env.NODE_ENV === 'test') ||
+      req.path === `${API_V1_PREFIX}${HEALTH_ROUTE_PATH}`,
     handler: (_req, _res, next) => {
       next(new TooManyRequestsError('Too many authentication attempts, please try again later'));
     },

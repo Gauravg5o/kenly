@@ -68,6 +68,12 @@ export function buildDownstreamHeaders(upstreamHeaders: Headers): Headers {
     }
   });
 
+  const contentType = upstreamHeaders.get('content-type')?.toLowerCase() ?? '';
+  if (contentType.includes('text/event-stream')) {
+    headers.set('cache-control', 'no-cache, no-transform');
+    headers.set('x-accel-buffering', 'no');
+  }
+
   // Preserve each Set-Cookie individually so multiple session cookies are never collapsed into one header.
   for (const cookie of upstreamHeaders.getSetCookie()) {
     headers.append('set-cookie', cookie);
